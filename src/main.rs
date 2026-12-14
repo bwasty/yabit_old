@@ -1,4 +1,3 @@
-#![feature(field_init_shorthand)]
 
 #[macro_use]
 extern crate serde_derive; 
