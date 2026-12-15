@@ -13,7 +13,7 @@ use std::fs::File;
 use std::error::Error;
 use std::time::SystemTime;
 
-use clap::{App, Arg, SubCommand};
+use clap::{Arg, Command};
 use chrono::{NaiveDate, Datelike, Duration};
 
 macro_rules! p {
@@ -164,7 +164,7 @@ impl Habits {
             Ok(file) => {
                 self.habits = serde_json::from_reader(file).unwrap();
             },
-            Err(err) => println!("Couldn't open habits.json ({}), creating new one.", err.description())
+            Err(err) => println!("Couldn't open habits.json ({}), creating new one.", err)
         }
     }
 
@@ -218,21 +218,23 @@ fn main() {
     let mut habits = Habits::new();
     habits.load();
 
-    let required_name_arg = Arg::with_name("NAME").required(true);
-    let args = App::new("yabit")
-        .subcommand(SubCommand::with_name("add").arg(required_name_arg.clone()))
-        .subcommand(SubCommand::with_name("rm").arg(required_name_arg.clone()))
-        .subcommand(SubCommand::with_name("done").arg(required_name_arg.clone()))
-        .subcommand(SubCommand::with_name("skip").arg(required_name_arg.clone()))
+    let required_name_arg = Arg::new("NAME").required(true);
+    let args = Command::new("yabit")
+        .subcommand(Command::new("add").arg(required_name_arg.clone()))
+        .subcommand(Command::new("rm").arg(required_name_arg.clone()))
+        .subcommand(Command::new("done").arg(required_name_arg.clone()))
+        .subcommand(Command::new("skip").arg(required_name_arg.clone()))
         .get_matches();
 
-    let (command, sub_args) = args.subcommand();
-    if command == "" {
-        // no subcommand, just print habits
-        p!(habits);
-        return
-    }
-    let name = sub_args.unwrap().value_of("NAME").unwrap(); // required arg
+    let (command, sub_args) = match args.subcommand() {
+        Some(sub) => sub,
+        None => {
+            // no subcommand, just print habits
+            p!(habits);
+            return
+        }
+    };
+    let name = sub_args.get_one::<String>("NAME").unwrap().as_str(); // required arg
     match command {
         "add" => {
             // TODO: days...
@@ -261,8 +263,7 @@ fn print_elapsed(start_time: &SystemTime) {
 }
 
 fn today() -> NaiveDate {
-    let today = chrono::Local::today();
-    NaiveDate::from_num_days_from_ce(today.num_days_from_ce())
+    chrono::Local::now().date_naive()
 }
 
 
